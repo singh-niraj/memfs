@@ -1,0 +1,31 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: memfs-ingress
+  namespace: memfs
+  labels:
+    app: memfs
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"     # allow up to 100MB uploads
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    cert-manager.io/cluster-issuer: letsencrypt-prod        # requires cert-manager
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - memfs.yourdomain.com
+      secretName: memfs-tls
+  rules:
+    - host: memfs.yourdomain.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: memfs
+                port:
+                  number: 80

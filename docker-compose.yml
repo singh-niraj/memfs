@@ -1,0 +1,99 @@
+version: "3.9"
+
+# =============================================================================
+# Local development stack — memfs + PostgreSQL + Redis
+# Usage:
+#   docker compose up -d          # start everything
+#   docker compose logs -f memfs  # follow app logs
+#   docker compose down -v        # stop and wipe volumes
+# =============================================================================
+
+services:
+
+  # ─── PostgreSQL ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: memfs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: memfs
+      POSTGRES_USER: memfs
+      POSTGRES_PASSWORD: memfs
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memfs -d memfs"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - memfs-net
+
+  # ─── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: memfs-redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - memfs-net
+
+  # ─── Application ───────────────────────────────────────────────────────────
+  memfs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: memfs-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/memfs
+      DB_USERNAME: memfs
+      DB_PASSWORD: memfs
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SERVER_PORT: 8080
+      MAX_FILE_SIZE: 104857600
+      MAX_VERSIONS: 10
+      DEFAULT_QUOTA: 1073741824
+      LOCK_TTL: 300
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - memfs-net
+    labels:
+      com.memfs.description: "In-Memory File Storage System"
+      com.memfs.version: "1.0.0"
+
+volumes:
+  postgres_data:
+    name: memfs-postgres-data
+  redis_data:
+    name: memfs-redis-data
+
+networks:
+  memfs-net:
+    name: memfs-network
+    driver: bridge

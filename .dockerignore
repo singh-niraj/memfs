@@ -1,0 +1,13 @@
+target/
+.git/
+.github/
+*.md
+*.iml
+.idea/
+.mvn/
+mvnw
+mvnw.cmd
+docker-compose.yml
+k8s/
+docs/
+architecture/

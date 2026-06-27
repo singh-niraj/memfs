@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: memfs-config
+  namespace: memfs
+  labels:
+    app.kubernetes.io/name: memfs
+data:
+  SERVER_PORT: "8080"
+  MAX_FILE_SIZE: "104857600"
+  MAX_VERSIONS: "10"
+  MAX_SNAPSHOTS: "50"
+  DEFAULT_QUOTA: "1073741824"
+  LOCK_TTL: "300"
+  TRASH_RETENTION: "30"
+  UNDO_DEPTH: "50"

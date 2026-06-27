@@ -1,0 +1,15 @@
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.iml
+.idea/
+.mvn/
+mvnw
+mvnw.cmd
+*.log
+*.DS_Store
+.env
+.env.*
+application-local.yml
